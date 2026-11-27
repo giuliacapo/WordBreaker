@@ -18,6 +18,8 @@ struct CodeBreaker{
     var pegChoices: [Peg]
     var pegCount: Int
     var currentThemeName: String = "Classic Colors"
+    var startTime: Date = Date.now
+    var endTime: Date?
         
     static let themes: [String: [Peg]] = [
         "Classic Colors": ["red", "blue", "green", "yellow", "orange", "purple", "white"],
@@ -40,23 +42,33 @@ struct CodeBreaker{
         mastercode.randomize(from: pegChoices)
         print(mastercode)
     }
+    init(currentThemeName: String = "Code Breaker", pegCount: Int = 4, pegChoices: [Peg]) {
+        self.pegCount = pegCount
+        self.pegChoices = pegChoices
+        self.mastercode = Code(kind: .master(isHidden: true), pegCount: pegCount)
+        self.mastercode.randomize(from: pegChoices)
+        self.guess = Code(kind: .guess, pegCount: pegCount)
+        self.currentThemeName = currentThemeName
+    }
     
     var isOver: Bool{
-        attempts.last?.pegs == mastercode.pegs
+        attempts.first?.pegs == mastercode.pegs
     }
     
     mutating func attemptGuess(){
+        guard !attempts.contains(where:{$0.pegs == guess.pegs})else{ return }
         var attempt = guess
-        attempt.kind = .attempt(guess.match(aginst: mastercode))
+        attempt.kind = .attempt(guess.match(against: mastercode))
         // se sono tutte non nulle e se non è già stato tentato (= non appartiene all'array che contiene tutti i tentativi)
         let alreadyTried = attempts.contains(where: {$0.pegs == guess.pegs})
         if !guess.pegs.contains(Code.missing) && !alreadyTried
         {
-            attempts.append(attempt)
+            attempts.insert(attempt, at: 0)
             guess.reset()
         }
         if isOver{
             mastercode.kind = .master(isHidden: false)
+            endTime = .now
         }
     }
     
@@ -80,12 +92,13 @@ struct CodeBreaker{
         if let randomTheme = CodeBreaker.themes.randomElement(){
             currentThemeName = randomTheme.key
             pegChoices = Array(randomTheme.value.shuffled().prefix(pegCount))
-            
         }
         mastercode = Code(kind: .master(isHidden: true), pegCount: pegCount)
         mastercode.randomize(from: pegChoices)
         guess = Code(kind: .guess, pegCount: pegCount)
         attempts.removeAll()
+        startTime = .now
+        endTime = nil
     }
 }
 

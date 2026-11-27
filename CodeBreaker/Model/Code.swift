@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct Code{
+struct Code{    
     var kind: Kind
     var pegs: [Peg] = Array(repeating: Code.missing, count: 4)
     
@@ -48,7 +48,7 @@ struct Code{
         }
     }
     
-    func match(aginst otherCode: Code)->[Match]{
+    func match(against otherCode: Code)->[Match]{
         var pegsToMatch = otherCode.pegs
         
         let backwardsExactMatches = pegs.indices.reversed().map{index in
@@ -58,7 +58,6 @@ struct Code{
             }else{
                 return .nomatch //capisce dall altro return cosa sta ritornando
             }
-            
         }
         let exactMatches = Array(backwardsExactMatches.reversed())// non era un array prima
         return pegs.indices.map{index in

@@ -10,10 +10,12 @@ import SwiftUI
 // cambia da contenview a codebreaker view
 struct CodeBreakerView: View {
     //devo inserire i bottoni che permettono di selezionare quante peg voglio in base al numero che schiaccio passo quel numero qui sotto
+    //MARK: Data Shared With Me
+    @Binding var game: CodeBreaker
     
-   // MARK: Data Owned By Me
+    // MARK: Data Owned By Me
     @State private var selectedPegCount: Int = 4
-    @State private var game: CodeBreaker = CodeBreaker(pegCount: 4)
+    
     @State private var selection: Int = 0
     @State private var restarting = false
     @State private var hideMostRecentMarkers = false
@@ -37,22 +39,25 @@ struct CodeBreakerView: View {
                     .buttonStyle(.bordered)
                     .disabled(selectedPegCount == count)
                 }
-                Button("Restart Game", systemImage: "arrow.circlepath", action: restart)
             }
-            CodeView(code: game.mastercode)
+            CodeView(code: game.mastercode){
+                ElapsedTime(startTime: game.startTime, endTime: game.endTime)
+                    .flexibleSystemFont()
+                    .monospaced()
+                    .lineLimit(1)
+            }
             ScrollView{
-                if !game.isOver || restarting{
+                if !game.isOver{
                     CodeView(code: game.guess, selection: $selection){
                         Button("Guess", action: guess).flexibleSystemFont()
                     }
                     .animation(nil, value: game.attempts.count)
                     .opacity(restarting ? 0 : 1)
-
                 }
-                ForEach(game.attempts.indices.reversed(), id: \.self){index in
-                    CodeView(code: game.attempts[index]){
-                        let showMarkers = !hideMostRecentMarkers || index != game.attempts.count - 1
-                        if showMarkers, let matches = game.attempts[index].matches{
+                ForEach(game.attempts, id: \.pegs){attempt in
+                    CodeView(code: attempt){
+                        let showMarkers = !hideMostRecentMarkers || attempt.pegs != game.attempts.first?.pegs
+                        if showMarkers, let matches = attempt.matches{
                             MatchMarkers(matches: matches)
                         }
                     }
@@ -64,54 +69,58 @@ struct CodeBreakerView: View {
                     .transition(.pegChooser)
             }
             
-        }
-                .padding()
-    }
-    func changePegAtSelection(to peg: Peg){
-        game.setGuessPeg(peg, at: selection)
-        selection = (selection + 1) % game.mastercode.pegs.count
-    }
-    
-    func guess(){
-        withAnimation(Animation.guess){
-            game.attemptGuess()
-            selection = 0
-            hideMostRecentMarkers = true
-        }completion: {
-            withAnimation(.guess){
-                hideMostRecentMarkers = false
+            toolbar{
+                Button("Restart Game", systemImage: "arrow.circlepath", action: restart)
             }
+            .padding()
         }
-
-    }
-    
-    func restart(){
-        withAnimation(.restart){
-            restarting = true
-        }completion: {
-            withAnimation (.restart){
-                game.restart()
-                selection = 0
-                restarting = false
-            }
+        func changePegAtSelection(to peg: Peg){
+            game.setGuessPeg(peg, at: selection)
+            selection = (selection + 1) % game.mastercode.pegs.count
         }
         
-    }
-    
-   
-    struct Selection{
-        static let border: CGFloat = 5
-        static let cornerRadius: CGFloat = 10
-        static let color = Color.gray(0.85)
-        static let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        func guess(){
+            withAnimation(Animation.guess){
+                game.attemptGuess()
+                selection = 0
+                hideMostRecentMarkers = true
+            }completion: {
+                withAnimation(.guess){
+                    hideMostRecentMarkers = false
+                }
+            }
+            
+        }
+        
+        func restart(){
+            withAnimation(.restart){
+                restarting = game.isOver
+                game.restart()
+                selection = 0
+            }completion: {
+                withAnimation (.restart){
+                    
+                    restarting = false
+                }
+            }
+            
+        }
+        
+        
+        struct Selection{
+            static let border: CGFloat = 5
+            static let cornerRadius: CGFloat = 10
+            static let color = Color.gray(0.85)
+            static let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        }
     }
 }
 
 
 
-
 #Preview {
-    CodeBreakerView()
+    @Previewable @State var game = CodeBreaker(pegChoices: ["blue", "red", "orange"])
+    CodeBreakerView(game: $game)
 }
 
 

@@ -32,7 +32,7 @@ extension Color {
         }
     }
     
-    // 2. Proprietà opzionale per fare l'inverso (da Color a String, come suggerito dalla challenge)
+    // 2. Proprietà per fare l'inverso
     var name: String? {
         switch self {
         case .red: return "red"
@@ -59,7 +59,7 @@ extension Color {
     }
 }
 extension Animation{
-    static let codeBreaker = Animation.default
+    static let codeBreaker = Animation.easeInOut(duration: 2)
     static let guess = Animation.codeBreaker
     static let restart = Animation.codeBreaker
     static let selection = Animation.codeBreaker
